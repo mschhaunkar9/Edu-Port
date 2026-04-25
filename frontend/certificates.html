@@ -1,0 +1,197 @@
+<!-- Purpose: Displays the student's certificates with status tracking. -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Certificates | Student Portfolio Platform</title>
+    <link rel="stylesheet" href="/frontend/css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar app-sidebar">
+        <div class="sidebar-top">
+          <a href="/dashboard" class="brand-lockup">
+            <span class="brand-mark">SP</span>
+            <span>
+              <strong>EduPort</strong>
+              <small>Student Portal</small>
+            </span>
+          </a>
+
+          <nav class="nav-links">
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+            <a href="/projects" class="nav-link">My Projects</a>
+            <a href="/add-project" class="nav-link">Upload Project</a>
+            <a href="/certificates" class="nav-link active">My Certificates</a>
+            <a href="/messages" class="nav-link">Messages</a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+            <a href="/settings" class="nav-link">Settings</a>
+          </nav>
+        </div>
+
+        <div class="sidebar-bottom">
+          <button class="secondary-button theme-toggle" type="button" data-theme-toggle>
+            Dark Mode
+          </button>
+          <button id="logout-button" class="secondary-button" type="button">Logout</button>
+        </div>
+      </aside>
+
+      <main class="content app-content">
+        <header class="app-header">
+          <div>
+            <p class="page-kicker">My Certificates</p>
+            <h1>Track your credentials</h1>
+            <p class="page-subcopy">
+              View all uploaded certificates and their verification status from faculty reviewers.
+            </p>
+          </div>
+
+          <div class="header-actions">
+            <label class="search-shell">
+              <span class="search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path
+                    d="M10.5 4a6.5 6.5 0 0 1 5.174 10.438l3.444 3.444a.75.75 0 1 1-1.06 1.06l-3.444-3.444A6.5 6.5 0 1 1 10.5 4Zm0 1.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"
+                  />
+                </svg>
+              </span>
+              <input type="search" id="cert-search" placeholder="Search certificates..." />
+            </label>
+          </div>
+        </header>
+
+        <section class="stats-grid compact-stats">
+          <article class="metric-card metric-blue">
+            <span>Total</span>
+            <strong id="cert-total">0</strong>
+            <small>Certificates uploaded</small>
+          </article>
+          <article class="metric-card metric-green">
+            <span>Verified</span>
+            <strong id="cert-approved">0</strong>
+            <small>Faculty approved</small>
+          </article>
+          <article class="metric-card metric-amber">
+            <span>Pending</span>
+            <strong id="cert-pending">0</strong>
+            <small>Awaiting review</small>
+          </article>
+          <article class="metric-card metric-rose">
+            <span>Rejected</span>
+            <strong id="cert-rejected">0</strong>
+            <small>Needs resubmission</small>
+          </article>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Certificate List</p>
+              <h3>All your uploaded credentials</h3>
+            </div>
+          </div>
+
+          <div id="cert-list" class="project-stack"></div>
+          <div id="cert-empty" class="empty-state hidden">
+            <p>No certificates uploaded yet. Upload project files with certifications from the
+              <a href="/add-project">Upload Project</a> page.
+            </p>
+          </div>
+          <div id="cert-message" class="message"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+      (function initCertificates() {
+        const { requireAuth, attachLogout, fetchAPI } = window.AppAPI;
+        requireAuth();
+        attachLogout();
+
+        const certList = document.getElementById('cert-list');
+        const certEmpty = document.getElementById('cert-empty');
+        const certSearch = document.getElementById('cert-search');
+        const totalEl = document.getElementById('cert-total');
+        const approvedEl = document.getElementById('cert-approved');
+        const pendingEl = document.getElementById('cert-pending');
+        const rejectedEl = document.getElementById('cert-rejected');
+
+        let allProjects = [];
+
+        const statusLabel = (status) => {
+          const labels = { pending: 'Pending Review', approved: 'Verified', rejected: 'Needs Revision' };
+          return labels[status] || status;
+        };
+
+        const renderCerts = (projects) => {
+          const certs = projects.filter(p => p.certificationFile);
+
+          totalEl.textContent = certs.length;
+          approvedEl.textContent = certs.filter(c => c.status === 'approved').length;
+          pendingEl.textContent = certs.filter(c => c.status === 'pending').length;
+          rejectedEl.textContent = certs.filter(c => c.status === 'rejected').length;
+
+          certList.innerHTML = '';
+
+          if (!certs.length) {
+            certEmpty.classList.remove('hidden');
+            return;
+          }
+
+          certEmpty.classList.add('hidden');
+
+          certs.forEach(cert => {
+            const card = document.createElement('article');
+            card.className = 'project-card';
+            card.innerHTML = `
+              <div class="project-card-head">
+                <div>
+                  <strong>${cert.title}</strong>
+                  <small>Certificate file attached</small>
+                </div>
+                <span class="status-badge status-${cert.status}">${statusLabel(cert.status)}</span>
+              </div>
+              <div class="project-card-body">
+                <p>${cert.description || 'No description provided.'}</p>
+                ${cert.feedback ? `<div class="feedback-block"><strong>Faculty Feedback:</strong> ${cert.feedback}</div>` : ''}
+              </div>
+              <div class="project-card-foot">
+                <a href="/uploads/${cert.certificationFile}" target="_blank" class="secondary-link">View Certificate</a>
+                ${cert.githubUrl ? `<a href="${cert.githubUrl}" target="_blank" class="secondary-link">GitHub</a>` : ''}
+              </div>
+            `;
+            certList.appendChild(card);
+          });
+        };
+
+        const loadCerts = async () => {
+          try {
+            const res = await fetchAPI('/api/projects');
+            allProjects = res.data || [];
+            renderCerts(allProjects);
+          } catch (err) {
+            document.getElementById('cert-message').textContent = err.message;
+            document.getElementById('cert-message').className = 'message error';
+          }
+        };
+
+        certSearch.addEventListener('input', () => {
+          const q = certSearch.value.toLowerCase();
+          const filtered = allProjects.filter(p =>
+            p.certificationFile && (
+              p.title.toLowerCase().includes(q) ||
+              (p.description || '').toLowerCase().includes(q)
+            )
+          );
+          renderCerts(filtered.length || !q ? (q ? filtered : allProjects) : []);
+        });
+
+        loadCerts();
+      })();
+    </script>
+  </body>
+</html>

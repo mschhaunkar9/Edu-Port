@@ -50,6 +50,22 @@ app.get('/projects', (req, res) => {
   res.sendFile(path.join(__dirname, 'frontend', 'projects.html'));
 });
 
+app.get('/certificates', (req, res) => {
+  res.sendFile(path.join(__dirname, 'frontend', 'certificates.html'));
+});
+
+app.get('/messages', (req, res) => {
+  res.sendFile(path.join(__dirname, 'frontend', 'messages.html'));
+});
+
+app.get('/notifications', (req, res) => {
+  res.sendFile(path.join(__dirname, 'frontend', 'notifications.html'));
+});
+
+app.get('/settings', (req, res) => {
+  res.sendFile(path.join(__dirname, 'frontend', 'settings.html'));
+});
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,

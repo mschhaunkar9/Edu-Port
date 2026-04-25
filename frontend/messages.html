@@ -1,0 +1,211 @@
+<!-- Purpose: Provides a messaging interface for student-faculty communication. -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Messages | Student Portfolio Platform</title>
+    <link rel="stylesheet" href="/frontend/css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar app-sidebar">
+        <div class="sidebar-top">
+          <a href="/dashboard" class="brand-lockup">
+            <span class="brand-mark">SP</span>
+            <span>
+              <strong>EduPort</strong>
+              <small>Student Portal</small>
+            </span>
+          </a>
+
+          <nav class="nav-links">
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+            <a href="/projects" class="nav-link">My Projects</a>
+            <a href="/add-project" class="nav-link">Upload Project</a>
+            <a href="/certificates" class="nav-link">My Certificates</a>
+            <a href="/messages" class="nav-link active">Messages</a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+            <a href="/settings" class="nav-link">Settings</a>
+          </nav>
+        </div>
+
+        <div class="sidebar-bottom">
+          <button class="secondary-button theme-toggle" type="button" data-theme-toggle>
+            Dark Mode
+          </button>
+          <button id="logout-button" class="secondary-button" type="button">Logout</button>
+        </div>
+      </aside>
+
+      <main class="content app-content">
+        <header class="app-header">
+          <div>
+            <p class="page-kicker">Messages</p>
+            <h1>Faculty & peer conversations</h1>
+            <p class="page-subcopy">
+              Communicate with faculty reviewers about your project submissions and feedback.
+            </p>
+          </div>
+        </header>
+
+        <section class="msg-layout">
+          <!-- Conversation List -->
+          <div class="msg-sidebar-panel panel">
+            <div class="msg-search">
+              <label class="search-shell search-shell-full">
+                <span class="search-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M10.5 4a6.5 6.5 0 0 1 5.174 10.438l3.444 3.444a.75.75 0 1 1-1.06 1.06l-3.444-3.444A6.5 6.5 0 1 1 10.5 4Zm0 1.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z" />
+                  </svg>
+                </span>
+                <input type="search" id="msg-search-input" placeholder="Search conversations..." />
+              </label>
+            </div>
+            <div id="conversation-list" class="conversation-list"></div>
+          </div>
+
+          <!-- Chat Area -->
+          <div class="msg-chat-panel panel">
+            <div id="chat-header" class="chat-header">
+              <div class="chat-user-info">
+                <div class="chat-avatar" id="chat-avatar">?</div>
+                <div>
+                  <strong id="chat-name">Select a conversation</strong>
+                  <small id="chat-role">Choose from the left panel to start</small>
+                </div>
+              </div>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+              <div class="chat-empty-state">
+                <div class="chat-empty-icon">💬</div>
+                <h3>No conversation selected</h3>
+                <p>Pick a conversation from the sidebar to view messages.</p>
+              </div>
+            </div>
+            <div id="chat-input-area" class="chat-input-area hidden">
+              <input type="text" id="msg-input" placeholder="Type your message..." />
+              <button class="primary-button" id="send-btn">Send</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+      (function initMessages() {
+        const { requireAuth, attachLogout } = window.AppAPI;
+        requireAuth();
+        attachLogout();
+
+        const conversations = [
+          {
+            id: 1, name: 'Dr. Priya Sharma', role: 'Faculty Advisor', avatar: 'PS', online: true,
+            messages: [
+              { text: 'Hello! I reviewed your project submission.', sender: 'them', time: '10:30 AM' },
+              { text: 'Thank you for reviewing it!', sender: 'me', time: '10:32 AM' },
+              { text: 'The code quality is impressive. A few suggestions for improvement.', sender: 'them', time: '10:35 AM' },
+              { text: 'I would love to hear your feedback!', sender: 'me', time: '10:36 AM' },
+              { text: 'Your blockchain project has been approved! Great work.', sender: 'them', time: '10:40 AM' },
+            ]
+          },
+          {
+            id: 2, name: 'Prof. Anil Kumar', role: 'HOD - Computer Science', avatar: 'AK', online: true,
+            messages: [
+              { text: 'Hi, I need the updated documentation for your ML project.', sender: 'them', time: '9:00 AM' },
+              { text: 'Sure professor, I will update it today.', sender: 'me', time: '9:15 AM' },
+              { text: 'Please submit the revised documentation by Friday.', sender: 'them', time: '9:20 AM' },
+            ]
+          },
+          {
+            id: 3, name: 'Rahul Verma', role: 'Study Group - AI/ML', avatar: 'RV', online: false,
+            messages: [
+              { text: 'Hey! Are you working on the AI assignment?', sender: 'them', time: '7:30 AM' },
+              { text: 'Yes, almost done with the neural network part.', sender: 'me', time: '7:45 AM' },
+              { text: 'Can you share the TensorFlow setup guide?', sender: 'them', time: '8:00 AM' },
+            ]
+          },
+          {
+            id: 4, name: 'Admin Office', role: 'Notifications', avatar: 'AO', online: true,
+            messages: [
+              { text: 'Your semester results have been published.', sender: 'them', time: 'Yesterday' },
+              { text: 'Thank you for the update.', sender: 'me', time: 'Yesterday' },
+            ]
+          },
+        ];
+
+        let activeConvo = null;
+
+        const renderConversations = (filter = '') => {
+          const list = document.getElementById('conversation-list');
+          list.innerHTML = '';
+          const filtered = conversations.filter(c =>
+            c.name.toLowerCase().includes(filter.toLowerCase()) ||
+            c.role.toLowerCase().includes(filter.toLowerCase())
+          );
+
+          filtered.forEach(convo => {
+            const lastMsg = convo.messages[convo.messages.length - 1];
+            const item = document.createElement('div');
+            item.className = `conversation-item${activeConvo?.id === convo.id ? ' active' : ''}`;
+            item.innerHTML = `
+              <div class="convo-avatar${convo.online ? ' online' : ''}">${convo.avatar}</div>
+              <div class="convo-info">
+                <div class="convo-top"><strong>${convo.name}</strong><small>${lastMsg.time}</small></div>
+                <p>${lastMsg.text}</p>
+              </div>
+            `;
+            item.addEventListener('click', () => openConversation(convo));
+            list.appendChild(item);
+          });
+        };
+
+        const openConversation = (convo) => {
+          activeConvo = convo;
+          document.getElementById('chat-avatar').textContent = convo.avatar;
+          document.getElementById('chat-name').textContent = convo.name;
+          document.getElementById('chat-role').textContent = convo.role;
+          document.getElementById('chat-input-area').classList.remove('hidden');
+
+          const container = document.getElementById('chat-messages');
+          container.innerHTML = '';
+          convo.messages.forEach(msg => {
+            const bubble = document.createElement('div');
+            bubble.className = `chat-bubble ${msg.sender}`;
+            bubble.innerHTML = `<p>${msg.text}</p><span class="bubble-time">${msg.time}</span>`;
+            container.appendChild(bubble);
+          });
+          container.scrollTop = container.scrollHeight;
+
+          renderConversations();
+        };
+
+        document.getElementById('send-btn').addEventListener('click', sendMessage);
+        document.getElementById('msg-input').addEventListener('keydown', e => {
+          if (e.key === 'Enter') sendMessage();
+        });
+
+        function sendMessage() {
+          const input = document.getElementById('msg-input');
+          const text = input.value.trim();
+          if (!text || !activeConvo) return;
+
+          const now = new Date();
+          const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+          activeConvo.messages.push({ text, sender: 'me', time });
+          input.value = '';
+          openConversation(activeConvo);
+        }
+
+        document.getElementById('msg-search-input').addEventListener('input', e => {
+          renderConversations(e.target.value);
+        });
+
+        renderConversations();
+      })();
+    </script>
+  </body>
+</html>

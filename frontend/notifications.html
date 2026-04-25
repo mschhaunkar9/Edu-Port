@@ -1,0 +1,169 @@
+<!-- Purpose: Displays activity notifications and alerts for the student. -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Notifications | Student Portfolio Platform</title>
+    <link rel="stylesheet" href="/frontend/css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar app-sidebar">
+        <div class="sidebar-top">
+          <a href="/dashboard" class="brand-lockup">
+            <span class="brand-mark">SP</span>
+            <span>
+              <strong>EduPort</strong>
+              <small>Student Portal</small>
+            </span>
+          </a>
+
+          <nav class="nav-links">
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+            <a href="/projects" class="nav-link">My Projects</a>
+            <a href="/add-project" class="nav-link">Upload Project</a>
+            <a href="/certificates" class="nav-link">My Certificates</a>
+            <a href="/messages" class="nav-link">Messages</a>
+            <a href="/notifications" class="nav-link active">Notifications</a>
+            <a href="/settings" class="nav-link">Settings</a>
+          </nav>
+        </div>
+
+        <div class="sidebar-bottom">
+          <button class="secondary-button theme-toggle" type="button" data-theme-toggle>
+            Dark Mode
+          </button>
+          <button id="logout-button" class="secondary-button" type="button">Logout</button>
+        </div>
+      </aside>
+
+      <main class="content app-content">
+        <header class="app-header">
+          <div>
+            <p class="page-kicker">Notifications</p>
+            <h1>Stay in the loop</h1>
+            <p class="page-subcopy">
+              All your project reviews, approvals, and platform activity in one place.
+            </p>
+          </div>
+          <div class="header-actions">
+            <button class="secondary-button" id="mark-all-read">Mark all as read</button>
+          </div>
+        </header>
+
+        <section class="notif-filter-bar">
+          <button class="filter-pill active" data-filter="all">All</button>
+          <button class="filter-pill" data-filter="unread">Unread</button>
+          <button class="filter-pill" data-filter="approved">Approvals</button>
+          <button class="filter-pill" data-filter="rejected">Rejections</button>
+          <button class="filter-pill" data-filter="info">System</button>
+        </section>
+
+        <section class="panel">
+          <div id="notif-list" class="notif-list"></div>
+          <div id="notif-empty" class="empty-state hidden">
+            <p>You're all caught up! No notifications to show.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+      (function initNotifications() {
+        const { requireAuth, attachLogout } = window.AppAPI;
+        requireAuth();
+        attachLogout();
+
+        let notifications = [
+          { id: 1, type: 'approved', title: 'Project Approved', desc: 'Your project "Blockchain Voting System" has been verified by Dr. Priya Sharma.', time: '2 minutes ago', read: false },
+          { id: 2, type: 'info', title: 'New Feature Available', desc: 'You can now upload multiple certification files per project.', time: '30 minutes ago', read: false },
+          { id: 3, type: 'rejected', title: 'Project Revision Required', desc: 'Your project "Chat Application" requires revised documentation. Check faculty feedback.', time: '1 hour ago', read: false },
+          { id: 4, type: 'approved', title: 'Skill Verified', desc: 'Your skill "React.js" has been endorsed by the department faculty.', time: '3 hours ago', read: true },
+          { id: 5, type: 'info', title: 'Profile Viewed', desc: 'A recruiter from TechCorp viewed your portfolio.', time: '5 hours ago', read: true },
+          { id: 6, type: 'approved', title: 'Certificate Approved', desc: 'Your AWS Cloud Practitioner certificate was verified successfully.', time: '1 day ago', read: true },
+          { id: 7, type: 'rejected', title: 'Resubmission Needed', desc: 'Your certificate for "Advanced Kubernetes" needs a clearer image.', time: '2 days ago', read: true },
+          { id: 8, type: 'info', title: 'Weekly Summary', desc: 'You submitted 3 projects and earned 2 approvals this week. Keep it up!', time: '3 days ago', read: true },
+          { id: 9, type: 'approved', title: 'Project Approved', desc: 'Your project "E-Commerce Platform" has been approved for your portfolio.', time: '5 days ago', read: true },
+          { id: 10, type: 'info', title: 'Welcome to EduPort', desc: 'Start by uploading your first project submission.', time: '1 week ago', read: true },
+        ];
+
+        let activeFilter = 'all';
+
+        const iconMap = {
+          approved: '✅',
+          rejected: '❌',
+          info: 'ℹ️'
+        };
+
+        const renderNotifications = () => {
+          const list = document.getElementById('notif-list');
+          const empty = document.getElementById('notif-empty');
+          list.innerHTML = '';
+
+          const filtered = notifications.filter(n => {
+            if (activeFilter === 'all') return true;
+            if (activeFilter === 'unread') return !n.read;
+            return n.type === activeFilter;
+          });
+
+          if (!filtered.length) {
+            empty.classList.remove('hidden');
+            return;
+          }
+          empty.classList.add('hidden');
+
+          filtered.forEach(notif => {
+            const item = document.createElement('div');
+            item.className = `notif-item${notif.read ? '' : ' unread'}`;
+            item.innerHTML = `
+              <div class="notif-icon notif-icon-${notif.type}">${iconMap[notif.type]}</div>
+              <div class="notif-body">
+                <div class="notif-title-row">
+                  <strong>${notif.title}</strong>
+                  ${notif.read ? '' : '<span class="unread-dot"></span>'}
+                </div>
+                <p>${notif.desc}</p>
+                <small>${notif.time}</small>
+              </div>
+              <button class="notif-dismiss" data-id="${notif.id}" title="Dismiss">×</button>
+            `;
+
+            item.addEventListener('click', () => {
+              notif.read = true;
+              renderNotifications();
+            });
+
+            item.querySelector('.notif-dismiss').addEventListener('click', (e) => {
+              e.stopPropagation();
+              notifications = notifications.filter(n => n.id !== notif.id);
+              renderNotifications();
+            });
+
+            list.appendChild(item);
+          });
+        };
+
+        // Filter pills
+        document.querySelectorAll('.filter-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeFilter = btn.dataset.filter;
+            renderNotifications();
+          });
+        });
+
+        // Mark all read
+        document.getElementById('mark-all-read').addEventListener('click', () => {
+          notifications.forEach(n => n.read = true);
+          renderNotifications();
+        });
+
+        renderNotifications();
+      })();
+    </script>
+  </body>
+</html>
